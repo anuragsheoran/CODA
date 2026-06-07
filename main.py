@@ -32,6 +32,10 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("CODA")
         self.player = vlc.MediaPlayer()
         self.default_style = app.style().objectName()
+
+        self.progress_timer = QTimer()
+        self.progress_timer.timeout.connect(self.update_progress_bar)
+
         self.song_ended.connect(lambda: self.change_track(1))
 
         self.construct_window()
@@ -143,15 +147,16 @@ class MainWindow(QMainWindow):
         # Manage inputs and outputs for songs_page
         self.songs_page.itemDoubleClicked.connect(self.play_selected_item)
 
-
     def toggle_playback(self):
         """Play/Pause a song."""
         state = self.player.get_state()
         if state == vlc.State.Playing:
             self.player.pause()
+            self.progress_timer.stop()
             self.play_button.setIcon(qta.icon("fa5s.play"))
         elif state == vlc.State.Paused:
             self.player.play()
+            self.progress_timer.start(250)
             self.play_button.setIcon(qta.icon("fa5s.pause"))
         else:
             pass
@@ -177,6 +182,8 @@ class MainWindow(QMainWindow):
         media = vlc.Media(self.current_song_path)
         self.player.set_media(media)
         self.player.play()
+        # Start the timer
+        self.progress_timer.start(250)
 
         self.play_button.setIcon(qta.icon("fa5s.pause"))
 
@@ -218,6 +225,15 @@ class MainWindow(QMainWindow):
         event_manager = self.player.event_manager()
         event_manager.event_attach(vlc.EventType.MediaPlayerEndReached,
                                    self.handle_song_end)
+
+    def update_progress_bar(self):
+        current_time = self.player.get_time()
+        duration = self.player.get_length()
+        if duration <= 0:
+            return
+
+        self.progress_bar.setMaximum(duration)
+        self.progress_bar.setValue(current_time)
 
 app = QApplication(sys.argv)
 window = MainWindow()

@@ -8,7 +8,7 @@
 - [x] Add View menu in menu bar and add theme selector
 - [x] Refactor
 - [x] Manage when a song and playlist ends
-- [] Connect progress bar to playback
+- [x] Connect progress bar to playback
 - [] Add Loop button and functionality
 - [] Investigate VLC warning message
 - [] Add current playing item indicator

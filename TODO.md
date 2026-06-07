@@ -9,9 +9,13 @@
 - [x] Refactor
 - [x] Manage when a song and playlist ends
 - [x] Connect progress bar to playback
+- [] Seekable progress bar
+- [] Add volume control and volume slider
 - [] Add Loop button and functionality
+- [] Song information display
 - [] Investigate VLC warning message
 - [] Add current playing item indicator
 - [] Investigate theme changing malfunction
+- [] Look into "WARNING:root:The style 'Fusion' does not exist."
+- [] Click anywhere on progress bar to seek
 - [] Add perfection to play button functionality
-- [] Increase app volume

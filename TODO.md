@@ -1,0 +1,17 @@
+- [x] Create main window
+- [x] Add playback management tools
+- [x] Play a song with hardcoded MP3 path and make Play/Pause work
+- [x] Load songs from a folder
+- [x] Refactor
+- [x] Make Previous/Next work
+- [x] Add Dark Mode
+- [x] Add View menu in menu bar and add theme selector
+- [x] Refactor
+- [x] Manage when a song and playlist ends
+- [] Connect progress bar to playback
+- [] Add Loop button and functionality
+- [] Investigate VLC warning message
+- [] Add current playing item indicator
+- [] Investigate theme changing malfunction
+- [] Add perfection to play button functionality
+- [] Increase app volume

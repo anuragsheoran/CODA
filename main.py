@@ -49,7 +49,6 @@ class MainWindow(QMainWindow):
         self.menu_bar = MenuBar(self)
         self.setup_vlc_events()
         self.connect_playback_signals()
-        self.player.audio_set_volume(100)
 
     def create_central_widget(self):
         """A function to manage central widget."""
@@ -84,14 +83,16 @@ class MainWindow(QMainWindow):
         self.next_button = QPushButton()
         self.next_button.setIcon(qta.icon("fa5s.step-forward"))
         self.progress_bar = QSlider(Qt.Orientation.Horizontal)
+        self.volume_slider = QSlider(Qt.Orientation.Horizontal)
 
         # Add buttons to controls' layout
-        self.controls_layout.addStretch()
         self.controls_layout.addWidget(self.previous_button)
         self.controls_layout.addWidget(self.play_button)
         self.controls_layout.addWidget(self.next_button)
-        self.controls_layout.addWidget(self.progress_bar)
-        self.controls_layout.addStretch()
+        self.controls_layout.addWidget(self.progress_bar, 20)
+        self.controls_layout.addStretch(20)
+        self.controls_layout.addWidget(self.volume_slider, 5)
+        self.controls_layout.addStretch(1)
 
         # Add controls layout to the main layout
         self.main_layout.addLayout(self.controls_layout)
@@ -155,24 +156,27 @@ class MainWindow(QMainWindow):
             self.play_button.setIcon(qta.icon("fa5s.play"))
         elif state == vlc.State.Paused:
             self.player.play()
-            self.progress_timer.start(250)
+            self.progress_timer.start(1000)
             self.play_button.setIcon(qta.icon("fa5s.pause"))
         else:
             pass
 
     def change_track(self, direction):
         """Change the current track."""
-        self.row = self.songs_page.currentRow()
-        self.row += direction
+        if self.songs_page:
+            self.row = self.songs_page.currentRow()
+            self.row += direction
 
-        if self.row >= self.songs_page.count():
-            self.row = 0
-        if self.row < 0:
-            self.row = self.songs_page.count() - 1
+            if self.row >= self.songs_page.count():
+                self.row = 0
+            if self.row < 0:
+                self.row = self.songs_page.count() - 1
 
-        item = self.songs_page.item(self.row)
-        self.songs_page.setCurrentItem(item)
-        self.play_selected_item(item)
+            item = self.songs_page.item(self.row)
+            self.songs_page.setCurrentItem(item)
+            self.play_selected_item(item)
+        else:
+            pass
 
     def play_selected_item(self, item):
         """Play desired song."""
@@ -182,7 +186,7 @@ class MainWindow(QMainWindow):
         self.player.set_media(media)
         self.player.play()
         # Start the timer
-        self.progress_timer.start(250)
+        self.progress_timer.start(1000)
 
         self.play_button.setIcon(qta.icon("fa5s.pause"))
 
@@ -231,6 +235,13 @@ class MainWindow(QMainWindow):
         self.progress_timer.timeout.connect(self.update_progress_bar)
         self.progress_bar.sliderReleased.connect(self.seek_song)
 
+        # Set default volume
+        default_volume = 37
+        self.volume_slider.setValue(default_volume)
+        self.player.audio_set_volume(default_volume)
+        # Connect volume changed signal
+        self.volume_slider.valueChanged.connect(self.change_volume)
+
     def update_progress_bar(self):
         if self.progress_bar.isSliderDown():
             return
@@ -245,6 +256,9 @@ class MainWindow(QMainWindow):
     def seek_song(self):
         position = self.progress_bar.value()
         self.player.set_time(position)
+
+    def change_volume(self, volume):
+        self.player.audio_set_volume(volume)
 
 app = QApplication(sys.argv)
 window = MainWindow()

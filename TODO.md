@@ -11,6 +11,7 @@
 - [x] Connect progress bar to playback
 - [x] Seekable progress bar
 - [x] Add volume control and volume slider
+- [x] Current playing indicator
 - [] Add Loop button and functionality
 - [] Song information display
 - [] Investigate VLC warning message

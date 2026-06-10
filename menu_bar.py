@@ -1,24 +1,8 @@
-import sys
-from statistics import median
-from wsgiref.util import application_uri
-
-from PyQt6.QtGui import (QIcon, QAction, QShortcut, QKeySequence)
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
-                             QListWidget, QPushButton, QHBoxLayout, QLabel,
-                             QSlider, QFileDialog, QStackedWidget,
-                             QListWidgetItem)
-
-import vlc
-from pathlib import Path
+from PyQt6.QtGui import (QAction)
 
 import qdarktheme
 from qt_material import apply_stylesheet
-import qdarkstyle
-from qfluentwidgets import PushButton
-from qfluentwidgets import PrimaryPushButton
-from qfluentwidgets import FluentIcon
-import qtawesome as qta
+
 
 class MenuBar:
     """A class to manage menu bar."""
@@ -27,8 +11,8 @@ class MenuBar:
         self.menu_bar = coda_app.menuBar()
         self.coda_app = coda_app
 
-        media_menu = self.media_menu(coda_app)
-        view_menu = self.view_menu()
+        self.media_menu(coda_app)
+        self.view_menu()
 
     def media_menu(self, coda_app):
         """Create Media menu."""

@@ -1,27 +1,17 @@
 import sys
-from encodings.punycode import selective_find
-from statistics import median
-from wsgiref.util import application_uri
+from pathlib import Path
 
-from PyQt6.QtGui import (QIcon, QAction, QShortcut, QKeySequence)
+import qtawesome as qta
+import vlc
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import (QShortcut, QKeySequence)
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                              QListWidget, QPushButton, QHBoxLayout, QLabel,
                              QSlider, QFileDialog, QStackedWidget,
-                             QListWidgetItem, QStyleFactory)
-
-import vlc
-from pathlib import Path
-
-import qdarktheme
-from qt_material import apply_stylesheet
-import qdarkstyle
-from qfluentwidgets import PushButton
-from qfluentwidgets import PrimaryPushButton
-from qfluentwidgets import FluentIcon
-import qtawesome as qta
+                             QListWidgetItem)
 
 from menu_bar import MenuBar
+
 
 class MainWindow(QMainWindow):
     """Create the main window."""
@@ -32,6 +22,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("CODA")
         self.player = vlc.MediaPlayer()
         self.default_style = app.style().objectName()
+        self.current_playing_item = None
 
         self.song_ended.connect(lambda: self.change_track(1))
 
@@ -82,17 +73,33 @@ class MainWindow(QMainWindow):
         self.play_button.setIcon(qta.icon("fa5s.play"))
         self.next_button = QPushButton()
         self.next_button.setIcon(qta.icon("fa5s.step-forward"))
+
+        self.current_time_label = QLabel("00:00")
         self.progress_bar = QSlider(Qt.Orientation.Horizontal)
+        self.total_time_label = QLabel("00:00")
+
         self.volume_slider = QSlider(Qt.Orientation.Horizontal)
 
         # Add buttons to controls' layout
-        self.controls_layout.addWidget(self.previous_button)
-        self.controls_layout.addWidget(self.play_button)
-        self.controls_layout.addWidget(self.next_button)
-        self.controls_layout.addWidget(self.progress_bar, 20)
-        self.controls_layout.addStretch(20)
-        self.controls_layout.addWidget(self.volume_slider, 5)
-        self.controls_layout.addStretch(1)
+        buttons_bars = QVBoxLayout()
+        buttons_layout = QHBoxLayout()
+        bars_layout = QHBoxLayout()
+
+        buttons_layout.addStretch(25)
+        buttons_layout.addWidget(self.previous_button, 2)
+        buttons_layout.addWidget(self.play_button, 2)
+        buttons_layout.addWidget(self.next_button, 2)
+        buttons_layout.addStretch(18)
+        buttons_layout.addWidget(self.volume_slider, 7)
+
+        bars_layout.addWidget(self.current_time_label)
+        bars_layout.addWidget(self.progress_bar)
+        bars_layout.addWidget(self.total_time_label)
+
+        buttons_bars.addLayout(bars_layout)
+        buttons_bars.addLayout(buttons_layout)
+
+        self.controls_layout.addLayout(buttons_bars)
 
         # Add controls layout to the main layout
         self.main_layout.addLayout(self.controls_layout)
@@ -164,15 +171,15 @@ class MainWindow(QMainWindow):
     def change_track(self, direction):
         """Change the current track."""
         if self.songs_page:
-            self.row = self.songs_page.currentRow()
-            self.row += direction
+            row = self.songs_page.currentRow()
+            row += direction
 
-            if self.row >= self.songs_page.count():
-                self.row = 0
-            if self.row < 0:
-                self.row = self.songs_page.count() - 1
+            if row >= self.songs_page.count():
+                row = 0
+            if row < 0:
+                row = self.songs_page.count() - 1
 
-            item = self.songs_page.item(self.row)
+            item = self.songs_page.item(row)
             self.songs_page.setCurrentItem(item)
             self.play_selected_item(item)
         else:
@@ -181,6 +188,15 @@ class MainWindow(QMainWindow):
     def play_selected_item(self, item):
         """Play desired song."""
         self.current_song_path = item.data(Qt.ItemDataRole.UserRole)
+        if self.current_playing_item:
+            font = self.current_playing_item.font()
+            font.setBold(False)
+            self.current_playing_item.setFont(font)
+
+        font = item.font()
+        font.setBold(True)
+        item.setFont(font)
+        self.current_playing_item = item
 
         media = vlc.Media(self.current_song_path)
         self.player.set_media(media)
@@ -204,6 +220,8 @@ class MainWindow(QMainWindow):
     def load_folder(self):
         """A function to load folder in app."""
         folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+        if not folder:
+            return
         self.player.stop()
         self.play_button.setIcon(qta.icon("fa5s.play"))
         self.songs_page.clear()
@@ -214,6 +232,8 @@ class MainWindow(QMainWindow):
                 self.songs_page.addItem(item)
 
         # Play the first time in list when the folder loaded
+        if self.songs_page.count() == 0:
+            return
         row = 0
         item = self.songs_page.item(row)
         self.songs_page.setCurrentItem(item)
@@ -245,13 +265,26 @@ class MainWindow(QMainWindow):
     def update_progress_bar(self):
         if self.progress_bar.isSliderDown():
             return
-        current_time = self.player.get_time()
-        duration = self.player.get_length()
-        if duration <= 0:
+        self.current_time = self.player.get_time()
+        self.duration = self.player.get_length()
+        if self.duration <= 0:
             return
 
-        self.progress_bar.setMaximum(duration)
-        self.progress_bar.setValue(current_time)
+        self.progress_bar.setValue(self.current_time)
+        self.progress_bar.setMaximum(self.duration)
+
+        current_seconds = self.current_time // 1000
+        current_minutes = current_seconds // 60
+        current_seconds = current_seconds % 60
+
+        duration_seconds = self.duration // 1000
+        duration_minutes = duration_seconds // 60
+        duration_seconds = duration_seconds % 60
+
+        self.current_time_label.setText(f"{current_minutes:02}:"
+                                        f"{current_seconds:02}")
+        self.total_time_label.setText(f"{duration_minutes:02}:"
+                                        f"{duration_seconds:02}")
 
     def seek_song(self):
         position = self.progress_bar.value()
